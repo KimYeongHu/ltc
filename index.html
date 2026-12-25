@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LTC Generator"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#151517">
 <title>LTC Generator</title>
@@ -70,6 +70,11 @@ html{overscroll-behavior:none}
 html.fit,html.fit body{overflow:hidden;overscroll-behavior:none;touch-action:none}html.fit body{position:fixed;inset:0;width:100%;height:auto}html.fit #face{height:100%;min-height:0;overflow:hidden}
 #face>*{flex-shrink:0}#big{margin:0 auto}html.fit button{touch-action:manipulation}
 .tight #songs small:nth-of-type(1){display:none}.tight #songs button{min-height:0;padding:8px 12px}.tight #face{gap:9px;padding-top:max(9px,env(safe-area-inset-top,0px))!important;padding-bottom:max(9px,env(safe-area-inset-bottom,0px))!important}
+#mv{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)!important}#mv #ap{grid-column:auto}#dn,#up{display:grid;place-items:center}
+#seg{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;border-radius:9px;background:#0a0a0c;box-shadow:inset 0 2px 5px #000,0 0 0 2px #000,0 1px 0 3px #3d3d42}
+#seg i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/4);border-radius:7px;background:linear-gradient(#4a4a50,#333338);box-shadow:inset 0 1px 0 #6d6d75,0 1px 4px #000;transform:translateX(calc(var(--u,1)*100%));transition:transform .42s var(--sp)}
+#mv #seg button{position:relative;min-height:42px;padding:2px;font-size:16px;font-weight:400;background:none;box-shadow:none;color:var(--dim);transition:color .25s ease,transform .38s var(--sp)}#mv #seg button[aria-checked=true]{color:#fff;font-weight:600}#mv #seg button:disabled{color:#85817b}
+*{touch-action:manipulation}button{-webkit-touch-callout:none}html{-webkit-text-size-adjust:100%}#bar,#bar *{touch-action:none}
 #songs{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:12px}
 #songs button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 11px;align-items:center;text-align:left;padding:12px}
 #songs small{grid-column:2;font-weight:400;font-size:14px;color:var(--dim);line-height:1.3;word-break:keep-all}
@@ -80,7 +85,7 @@ html.fit,html.fit body{overflow:hidden;overscroll-behavior:none;touch-action:non
 <div><label data-t="rem"></label><div class="win"><canvas id="v2" width="1656" height="560"></canvas></div></div></div>
 <nav id="songs" aria-label="곡 선택"></nav>
 <style>
-#ctl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,3.1fr);gap:12px}
+#ctl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,2.6fr);gap:12px}
 #go{min-height:clamp(60px,10vh,84px);font-size:26px;color:#fff;background:linear-gradient(#f0501a,#b92a06);box-shadow:inset 0 1px 0 #ffa27c,inset 0 -3px 0 #7c1a02,0 0 0 2px #000,0 3px 5px #000}
 #go:disabled{background:linear-gradient(#4a2a20,#33190f);box-shadow:0 0 0 2px #000;color:#c9b3aa}
 #go.on{background:linear-gradient(#3a3a3f,#26262a);box-shadow:inset 0 1px 0 #5d5d64,inset 0 -2px 0 #161618,0 0 0 2px #000,0 3px 5px #000}
@@ -94,7 +99,7 @@ html.fit,html.fit body{overflow:hidden;overscroll-behavior:none;touch-action:non
 </style>
 <section id="ctl" aria-label="조작">
 <button id="go"></button><button id="cut" aria-pressed="false" disabled></button>
-<div id="mv"><button id="m0" data-t="top"></button><button id="m1">−1:00</button><button id="m2">−0:10</button><button id="m3">+0:10</button><button id="m4">+1:00</button><button id="un" data-l="undo" disabled><span data-t="cancel"></span><small id="ut"></small></button><button id="ap" data-t="go" disabled></button></div>
+<div id="mv"><div id="seg" role="radiogroup"><i></i><button id="u0" role="radio" data-t="u0"></button><button id="u1" role="radio" data-t="u1"></button><button id="u2" role="radio" data-t="u2"></button><button id="u3" role="radio" data-t="u3"></button></div><button id="m0" data-t="top"></button><button id="dn"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="up"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="un" data-l="undo" disabled><span data-t="cancel"></span><small id="ut"></small></button><button id="ap" data-t="go" disabled></button></div>
 <p id="msg" role="alert"></p>
 </section>
 </main>
@@ -145,7 +150,7 @@ if(typeof document!=='undefined'){
 const PRE=10,POST=5,AMP=.7;
 let S=[['TEST','Sample cue',3600,300]];
 // seven-segment display: digits are drawn once per size, then copied each frame
-const CW=400,CH=560,GAP=56,SK=Math.tan(9*Math.PI/180),DG=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+const CW=400,CH=560,GAP=56,SK=Math.tan(9*Math.PI/180),DG=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abcf','abcdefg','abcdfg'];
 const X=70,Y=52,W=232,H=452,K=54,HM=H/2;
 function path(c,g){
   const q=(x,y)=>[X+x+(H-y)*SK,Y+y],P=l=>{c.beginPath();l.forEach((v,i)=>c[i?'lineTo':'moveTo'](...q(...v)));c.closePath()};
@@ -166,7 +171,7 @@ function sprite(ch,z){
   if(ch==='p'){}else{c.fillStyle=g;c.fillRect(0,0,CW,CH);
     g=c.createLinearGradient(0,0,0,70);g.addColorStop(0,'rgba(255,90,60,.20)');g.addColorStop(.22,'rgba(255,60,40,.05)');g.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=g;c.fillRect(0,0,CW,70);
     c.fillStyle='rgba(0,0,0,.5)';c.fillRect(CW-3,0,3,CH);
-    for(const s of 'abcdefgp'){path(c,s);c.fillStyle='rgba(110,16,14,.34)';c.fill()}}
+    for(const s of 'abcdefgp'){path(c,s);c.fillStyle='rgba(110,16,14,.2)';c.fill()}}
   const on=ch==='p'?'p':DG[ch];
   const far=5000,blur=(s,col,r,pass)=>{c.save();c.shadowColor=col;c.shadowBlur=r*z;c.shadowOffsetX=far*z;c.translate(-far,0);path(c,s);c.fillStyle='#000';for(let i=0;i<pass;i++)c.fill();c.restore()};
   for(const s of on)blur(s,'rgba(255,30,0,.55)',60,1);
@@ -191,11 +196,11 @@ const DEV='player',IFC='audio interface';
 const WORDS={
 ko:{hide:'시 숨김',show:'시 표시',list:'큐 리스트',stopped:'정지',running:'출력 중',muted:'출력 차단',cutoff:'중단됨',done:'종료',pre:'프리롤',ela:'경과 시간',rem:'남은 시간',pos:'재생 위치',lock:'재생 위치 · 잠김',start:'시작',stop:'정지',again:'한 번 더 눌러 정지',load:'준비 중 ',mute:'LTC 차단',unmute:'LTC 재개',top:'맨 앞',
  idle:'30 fps NDF · 타임코드를 터치하면 시간 직접 입력 · 시작 전에 오디오 인터페이스 연결 확인',busy:'LTC 출력 중. 시간 이동은 차단 또는 정지 상태에서 할 수 있습니다.',held:'LTC 출력만 차단됐고 타임코드는 계속 진행됩니다. 재생기 대기 후 재개.',sus:'오디오가 중단됐습니다. 화면을 터치하면 다시 이어집니다.',sw:'오디오 출력 방식을 전환했습니다. 시작을 다시 누르세요.',
- undo:'시간 이동 취소',to:'이동할 위치',edm:'초록 줄은 이동할 위치, 아래는 현재 타임코드. 이동이나 재개를 누르면 초록 위치로 갑니다.',goto:'시간 이동',gohelp:'칸을 누르고 숫자 입력. 음악 시작 기준.',fm:'분',fs:'초',ff:'프레임',frm:'프레임은 29까지입니다.',clear:'지움',go:'이동',cancel:'취소',save:'저장',sec:'초는 59까지입니다.',len:'이 곡의 길이: ',lhelp:'한 줄에 한 곡: 이름 | 설명 | 시작 시간 | 길이. 이 기기에만 저장됩니다.',nosave:'이 브라우저에는 저장할 수 없습니다. 닫으면 큐 리스트가 초기화됩니다.',
+ u0:'1분',u1:'10초',u2:'1초',u3:'1프레임',unit:'이동 단위',back:'뒤로',fwd:'앞으로',undo:'시간 이동 취소',to:'이동할 위치',edm:'초록 줄은 이동할 위치, 아래는 현재 타임코드. 이동이나 재개를 누르면 초록 위치로 갑니다.',goto:'시간 이동',gohelp:'칸을 누르고 숫자 입력. 음악 시작 기준.',fm:'분',fs:'초',ff:'프레임',frm:'프레임은 29까지입니다.',clear:'지움',go:'이동',cancel:'취소',save:'저장',sec:'초는 59까지입니다.',len:'이 곡의 길이: ',lhelp:'한 줄에 한 곡: 이름 | 설명 | 시작 시간 | 길이. 이 기기에만 저장됩니다.',nosave:'이 브라우저에는 저장할 수 없습니다. 닫으면 큐 리스트가 초기화됩니다.',
  line:'번째 줄: ',e1:'이름 | 설명 | 시작 시간 | 길이 순서로 적어 주세요.',e2:'시작 시간은 01:00:00 형식, 00:00:10 이후여야 합니다.',e3:'길이는 39:38 형식, 90분 이내여야 합니다.',e4:'곡을 한 줄 이상 적어 주세요.',e5:'15곡까지 넣을 수 있습니다.'},
 en:{hide:'Hide hours',show:'Show hours',list:'Cue list',stopped:'Stopped',running:'Running',muted:'Muted',cutoff:'Interrupted',done:'End',pre:'Pre-roll',ela:'Elapsed',rem:'Remaining',pos:'Position',lock:'Position (locked)',start:'Start',stop:'Stop',again:'Tap again to stop',load:'Loading ',mute:'Mute LTC',unmute:'Unmute LTC',top:'Top',
  idle:'30 fps NDF · Tap the timecode to enter a time · Check the '+IFC+' before you start',busy:'LTC is running. Mute or stop it to change the time.',held:'LTC output is muted, timecode keeps running. Arm the '+DEV+', then unmute.',sus:'Audio was interrupted. Tap the screen to resume.',sw:'Switched audio output mode. Press Start again.',
- undo:'Cancel time move',to:'Move to',edm:'Green: where to go. Below: current timecode. Go or Unmute moves to the green position.',goto:'Go to time',gohelp:'Tap a field, then type. Counted from the start of the music.',fm:'Min',fs:'Sec',ff:'Frame',frm:'Frames go up to 29.',clear:'Clear',go:'Go',cancel:'Cancel',save:'Save',sec:'Seconds go up to 59.',len:'Cue length: ',lhelp:'One cue per line: name | note | start time | length. Saved on this device only.',nosave:'This browser cannot save. The cue list resets when you close it.',
+ u0:'1 min',u1:'10 sec',u2:'1 sec',u3:'1 frame',unit:'Step size',back:'Back',fwd:'Forward',undo:'Cancel time move',to:'Move to',edm:'Green: where to go. Below: current timecode. Go or Unmute moves to the green position.',goto:'Go to time',gohelp:'Tap a field, then type. Counted from the start of the music.',fm:'Min',fs:'Sec',ff:'Frame',frm:'Frames go up to 29.',clear:'Clear',go:'Go',cancel:'Cancel',save:'Save',sec:'Seconds go up to 59.',len:'Cue length: ',lhelp:'One cue per line: name | note | start time | length. Saved on this device only.',nosave:'This browser cannot save. The cue list resets when you close it.',
  line:': ',e1:'use name | note | start time | length.',e2:'start time must look like 01:00:00, from 00:00:10.',e3:'length must look like 39:38, up to 90 minutes.',e4:'Enter at least one cue.',e5:'Up to 15 cues.'}};
 let lang='ko';try{if(localStorage.getItem('ltc-lang')==='en')lang='en'}catch{}
 const say=k=>WORDS[lang][k];
@@ -285,9 +290,9 @@ function jump(t,back){ // jump clears a pending edit
   if(run){if(mode===1){cue(v);au.play().catch(()=>{})}else{halt();launch(v)}}else tc=v;draw();
 }
 const undo=()=>{if(edt!==null){edt=null;draw();return}if(locked()||!past.length)return;jump(was(past.pop()),true)};
-function move(d){if(!ready||locked())return;if(!run){jump(d===null?begin():Math.min(end()-POST-1,now()+d));return}edt=d===null?begin():Math.min(end()-POST-1,Math.max(begin(),Math.floor((edt===null?now():edt)+1e-6)+d));draw()}
+function move(d){if(!ready||locked())return;if(!run){jump(d===null?begin():Math.min(end()-POST-1,now()+d));return}edt=d===null?begin():Math.min(end()-POST-1,Math.max(begin(),Math.floor((edt===null?now():edt)*30+1e-3)/30+d));draw()}
 const apply=()=>{if(edt===null||locked())return;const v=edt;edt=null;jump(v)};
-const spot=v=>{const u=Math.floor(v-S[cur][2]+1e-6);return u<=-PRE?say('top'):(u<0?'−':'')+ms(Math.abs(u))};
+const spot=v=>{const f=Math.round((v-S[cur][2])*30),q=Math.abs(f),x=q%30;return f<=-PRE*30?say('top'):(f<0?'−':'')+ms(Math.floor(q/30))+(x?'.'+p2(x):'')};
 let fitKey='';
 function fit(){
   const R=document.documentElement,f=$('face'),big=$('big'),key=[innerWidth,innerHeight,S.length,lang,$('top').offsetHeight,$('ctl').offsetHeight].join();
@@ -327,7 +332,7 @@ function draw(){
   $('fill').style.clipPath='inset(0 '+(100-pp)+'% 0 0)';
   if(ask&&Date.now()>ask)ask=0;
   $('go').className=run?(ask?'ask':'on'):'';$('go').textContent=run?say(ask?'again':'stop'):ready?say('start')+(edt!==null?' '+spot(edt):''):say('load')+pct+'%';$('go').disabled=!run&&!ready;
-  $('ed').disabled=run;document.querySelectorAll('#mv button').forEach(q=>q.disabled=locked());$('bar').setAttribute('aria-disabled',locked());$('disp').setAttribute('aria-disabled',locked());$('bl').textContent=say('pos')+(locked()?say('lock').slice(say('pos').length):'');{const q=past[past.length-1],E=edt!==null,x=!E&&q?spot(was(q)):'';$('un').disabled=!E&&!q||locked();$('ap').disabled=!E;if($('ut').textContent!==x)$('ut').textContent=x;
+  $('ed').disabled=run;document.querySelectorAll('#mv button').forEach(q=>q.disabled=locked());$('bar').setAttribute('aria-disabled',locked());$('disp').setAttribute('aria-disabled',locked());$('bl').textContent=say('pos')+(locked()?say('lock').slice(say('pos').length):'');{const q=past[past.length-1],E=edt!==null,x=!E&&q?spot(run?Math.floor(was(q)):was(q)):'';$('un').disabled=!E&&!q||locked();$('ap').disabled=!E;if($('ut').textContent!==x)$('ut').textContent=x;
   $('track').classList.toggle('two',E);$('et').classList.toggle('in',E);const y=E?say('to')+' '+spot(edt):$('et').textContent;if($('et').textContent!==y)$('et').textContent=y;if(E)$('edit').style.setProperty('--e',Math.max(0,Math.min(100,(edt-m0)/S[cur][3]*100))+'%')}if(locked()&&$('pd').open)$('pd').close();$('cut').disabled=!run;$('cut').setAttribute('aria-pressed',cut);$('cut').textContent=say(cut?'unmute':'mute')+(cut&&edt!==null?' '+spot(edt):'');
   document.querySelectorAll('#songs button').forEach((b,i)=>{b.disabled=run&&i!==cur;b.setAttribute('aria-pressed',i===cur)});
   const w=err||(sus?say('sus'):'');
@@ -376,12 +381,29 @@ $('ok').onclick=()=>{
   S=q.out;cur=0;let kept=true;try{localStorage.setItem('ltc-songs',toText(S));localStorage.setItem('ltc-song',0);kept=localStorage.getItem('ltc-songs')===toText(S)}catch{kept=false}
   tc=begin();list();prep();draw();$('dlg').close();if(!kept)err=say('nosave');
 };
+{let last=0;const opt={passive:false},stopIt=e=>{if(e.cancelable)e.preventDefault()};
+document.addEventListener('touchend',e=>{
+  const t=e.timeStamp,quick=t-last<400;last=t;if(!quick||!e.cancelable||e.touches.length||e.target.closest('textarea,#bar'))return;
+  const q=e.changedTouches[0],r=document.elementFromPoint(q.clientX,q.clientY);e.preventDefault(); // stops the zoom, and the click with it
+  if(r&&(r===e.target||r.closest('button')===e.target.closest('button')))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:q.clientX,clientY:q.clientY}));
+},opt);
+for(const k of ['gesturestart','gesturechange','dblclick'])document.addEventListener(k,stopIt,opt);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)stopIt(e)},opt);}
 let starting=false;
 $('go').onclick=async()=>{if(starting)return;if(!run){starting=true;try{await start()}catch(e){run=false;mode=3-mode;try{localStorage.setItem('ltc-mode',mode)}catch{}await prep();err=say('sw')+' ('+(e.name||'')+')'}finally{starting=false}}else if(!ask){ask=Date.now()+3000}else{ask=0;stop()}draw()};
 $('un').onclick=undo;
 $('ap').onclick=apply;
 $('cut').onclick=()=>{if(cut)apply();cut=!cut;past=[];edt=null;if(mode===1){au.muted=cut;draw();return}gain.gain.cancelScheduledValues(0);gain.gain.value=cut?0:AMP;draw()};
-[['m0',null],['m1',-60],['m2',-10],['m3',10],['m4',60]].forEach(([i,d])=>$(i).onclick=()=>move(d));
+$('m0').onclick=()=>move(null);
+{let timer=0,held=false;const off=()=>{clearTimeout(timer);timer=0};
+const STEP=[60,10,1,1/30];let unit=1;try{const k=localStorage.getItem('ltc-unit');if(k!==null&&STEP[+k])unit=+k}catch{}
+const mark=()=>{$('seg').style.setProperty('--u',unit);$('seg').setAttribute('aria-label',say('unit'));STEP.forEach((_,k)=>$('u'+k).setAttribute('aria-checked',k===unit));$('dn').setAttribute('aria-label',say('back')+' '+say('u'+unit));$('up').setAttribute('aria-label',say('fwd')+' '+say('u'+unit))};
+STEP.forEach((_,k)=>$('u'+k).onclick=()=>{unit=k;try{localStorage.setItem('ltc-unit',k)}catch{}mark()});mark();$('lg').addEventListener('click',mark);
+[['dn',-1],['up',1]].forEach(([i,g])=>{const q=$(i);
+  q.onclick=()=>{if(held){held=false;return}move(g*STEP[unit])};
+  q.onpointerdown=e=>{off();held=false;if(e.button)return;let n=0;const go=()=>{if(q.disabled||!ready||locked()){off();return}held=true;move(g*STEP[unit]);n++;timer=setTimeout(go,n<8?170:n<24?100:55)};timer=setTimeout(go,420)};
+  q.onpointerup=q.onpointercancel=q.onpointerleave=off;q.oncontextmenu=e=>e.preventDefault()});
+addEventListener('blur',off);document.addEventListener('visibilitychange',off)}
 document.addEventListener('pointerdown',()=>{if(!run)return;if(mode===1){if(au.paused&&!au.ended)au.play().catch(()=>{})}else if(ctx.state!=='running')ctx.resume()});
 document.addEventListener('visibilitychange',async()=>{if(run&&!document.hidden){if(mode===2)ctx.resume();try{lock=await navigator.wakeLock.request('screen')}catch{}}});
 const paint=()=>{document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(q=>q.textContent=say(q.dataset.t));document.querySelectorAll('[data-l]').forEach(q=>{q.title=say(q.dataset.l);q.setAttribute('aria-label',q.title)})};
