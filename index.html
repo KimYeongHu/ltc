@@ -201,7 +201,7 @@ let lang='ko';try{if(localStorage.getItem('ltc-lang')==='en')lang='en'}catch{}
 const say=k=>WORDS[lang][k];
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
 const ms=s=>Math.floor(s/60)+':'+p2(s%60);
-let mode=1,url='',ready=false,pct=0,job=0,err='';const au=document.createElement('audio');au.preload='auto';
+let mode=1,url='',pcm=null,ready=false,pct=0,job=0,err='';const au=document.createElement('audio');au.preload='auto';
 let cur=0,tc=0,run=false,cut=false,ask=0,ctx,gain,t0=0,base=0,next=0,nodes=[],lock=null;
 // songs live in this browser only: name | note | start | length
 const hms=v=>[v/3600,v/60%60,v%60].map(x=>p2(Math.floor(x))).join(':');
@@ -228,20 +228,24 @@ const begin=()=>S[cur][2]-PRE,end=()=>S[cur][2]+S[cur][3]+POST;
 async function prep(){
   past=[];edt=null;
   const id=++job,sr=24000,total=Math.round(end()-begin()),parts=[];ready=false;pct=0;err='';
-  au.pause();au.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=''}
+  au.pause();au.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=''}pcm=null;
   if(mode!==1){ready=true;return}
-  const h=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let i=0;i<t.length;i++)h.setUint8(o+i,t.charCodeAt(i))},len=total*sr*2;
-  w(0,'RIFF');h.setUint32(4,36+len,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,sr,true);h.setUint32(28,sr*2,true);h.setUint16(32,2,true);h.setUint16(34,8,true);w(36,'data');h.setUint32(40,len,true);parts.push(h.buffer);
   for(let t=0;t<total;t+=20){
     const n=Math.min(20,total-t),d=ltc((begin()+t)*30,n*30,sr),o=new Uint8Array(d.length*2);
     for(let i=0;i<d.length;i++){const v=d[i]>0?90:-90;o[2*i]=128+v;o[2*i+1]=128-v}
     parts.push(new Blob([o]));pct=Math.round((t+n)/total*100);
     await new Promise(q=>setTimeout(q));if(id!==job)return;
   }
-  url=URL.createObjectURL(new Blob(parts,{type:'audio/wav'}));au.src=url;au.load();ready=true;
+  pcm=new Blob(parts);cue(begin());au.load();ready=true;
+}
+// WAV that starts at time t (whole frames: 800 samples x 2 channels x 1 byte)
+function cue(t){
+  const sr=24000,f=Math.max(0,Math.min(Math.round((t-begin())*30),Math.round((end()-begin())*30)-1)),body=pcm.slice(f*1600),len=body.size,h=new DataView(new ArrayBuffer(44)),w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');h.setUint32(4,36+len,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,sr,true);h.setUint32(28,sr*2,true);h.setUint16(32,2,true);h.setUint16(34,8,true);w(36,'data');h.setUint32(40,len,true);
+  const old=url;url=URL.createObjectURL(new Blob([h.buffer,body],{type:'audio/wav'}));base=begin()+f/30;au.src=url;if(old)setTimeout(()=>URL.revokeObjectURL(old),2000);
 }
 let edt=null,hh=false;try{hh=localStorage.getItem('ltc-hh')==='1'}catch{}
-const now=()=>{if(!run)return tc;if(mode===1)return begin()+au.currentTime;const lag=ctx.outputLatency||0;return Math.max(base,base+ctx.currentTime-t0-lag)};
+const now=()=>{if(!run)return tc;if(mode===1)return base+au.currentTime;const lag=ctx.outputLatency||0;return Math.max(base,base+ctx.currentTime-t0-lag)};
 function feed(){
   while(run&&next<ctx.currentTime-t0+4){
     if(base+next>=end())break;
@@ -256,7 +260,7 @@ async function start(){
   if(edt!==null)tc=edt;past=[];edt=null;
   err='';
   if(tc>=end())tc=begin();
-  if(mode===1){cut=false;au.muted=false;au.currentTime=Math.max(0,tc-begin());await au.play();run=true;try{lock=await navigator.wakeLock.request('screen')}catch{}return}
+  if(mode===1){cut=false;au.muted=false;if(!pcm)return;cue(tc);await Promise.race([au.play(),new Promise((_,n)=>setTimeout(()=>n(Error('timeout')),5000))]);run=true;try{lock=await navigator.wakeLock.request('screen')}catch{}return}
   if(!ctx){
     try{navigator.audioSession.type='playback'}catch{}
     try{ctx=new AudioContext({sampleRate:48000,latencyHint:'playback'})}catch{ctx=new AudioContext()}
@@ -278,7 +282,7 @@ function jump(t,back){ // jump clears a pending edit
   if(locked())return;edt=null;const old=now(),v=Math.round(Math.min(end()-1,Math.max(begin(),t))*30)/30,at=performance.now(),top=past[past.length-1];
   if(!back&&Math.abs(v-old)>.02){if(top&&at-top.last<2000)top.last=at;else past.push({t:old,at,last:at});if(past.length>20)past.shift()}
   if(!calm.matches)glide={from:parseFloat($('knob').style.left)||0,at:performance.now()};
-  if(run){if(mode===1)au.currentTime=v-begin();else{halt();launch(v)}}else tc=v;draw();
+  if(run){if(mode===1){cue(v);au.play().catch(()=>{})}else{halt();launch(v)}}else tc=v;draw();
 }
 const undo=()=>{if(edt!==null){edt=null;draw();return}if(locked()||!past.length)return;jump(was(past.pop()),true)};
 function move(d){if(!ready||locked())return;if(!run){jump(d===null?begin():Math.min(end()-POST-1,now()+d));return}edt=d===null?begin():Math.min(end()-POST-1,Math.max(begin(),Math.floor((edt===null?now():edt)+1e-6)+d));draw()}
@@ -372,10 +376,11 @@ $('ok').onclick=()=>{
   S=q.out;cur=0;let kept=true;try{localStorage.setItem('ltc-songs',toText(S));localStorage.setItem('ltc-song',0);kept=localStorage.getItem('ltc-songs')===toText(S)}catch{kept=false}
   tc=begin();list();prep();draw();$('dlg').close();if(!kept)err=say('nosave');
 };
-$('go').onclick=async()=>{if(!run){try{await start()}catch(e){run=false;mode=3-mode;try{localStorage.setItem('ltc-mode',mode)}catch{}await prep();err=say('sw')+' ('+(e.name||'')+')'}}else if(!ask){ask=Date.now()+3000}else{ask=0;stop()}draw()};
+let starting=false;
+$('go').onclick=async()=>{if(starting)return;if(!run){starting=true;try{await start()}catch(e){run=false;mode=3-mode;try{localStorage.setItem('ltc-mode',mode)}catch{}await prep();err=say('sw')+' ('+(e.name||'')+')'}finally{starting=false}}else if(!ask){ask=Date.now()+3000}else{ask=0;stop()}draw()};
 $('un').onclick=undo;
 $('ap').onclick=apply;
-$('cut').onclick=()=>{if(cut)apply();cut=!cut;past=[];edt=null;if(mode===1){if(!cut&&au.seeking)au.addEventListener('seeked',()=>{au.muted=cut},{once:true});else au.muted=cut;draw();return}gain.gain.cancelScheduledValues(0);gain.gain.value=cut?0:AMP;draw()};
+$('cut').onclick=()=>{if(cut)apply();cut=!cut;past=[];edt=null;if(mode===1){au.muted=cut;draw();return}gain.gain.cancelScheduledValues(0);gain.gain.value=cut?0:AMP;draw()};
 [['m0',null],['m1',-60],['m2',-10],['m3',10],['m4',60]].forEach(([i,d])=>$(i).onclick=()=>move(d));
 document.addEventListener('pointerdown',()=>{if(!run)return;if(mode===1){if(au.paused&&!au.ended)au.play().catch(()=>{})}else if(ctx.state!=='running')ctx.resume()});
 document.addEventListener('visibilitychange',async()=>{if(run&&!document.hidden){if(mode===2)ctx.resume();try{lock=await navigator.wakeLock.request('screen')}catch{}}});
