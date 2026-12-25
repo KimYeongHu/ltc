@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LTC 송출기"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#151517">
+<title>LTC 송출기</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{color-scheme:dark;--ink:#e9e6e1;--dim:#a7a29b;--hot:#ff5a14}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#0c0c0e;color:var(--ink);font:16px/1.35 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font-family:inherit;font-weight:600;font-size:18px;line-height:1.25;color:var(--ink);border:0;border-radius:7px;min-height:48px;padding:8px 14px;cursor:pointer;background:linear-gradient(#3a3a3f,#26262a);box-shadow:inset 0 1px 0 #5d5d64,inset 0 -2px 0 #161618,0 0 0 2px #000,0 3px 5px #000}
+button:active:not(:disabled){background:linear-gradient(#232327,#2d2d31);box-shadow:inset 0 2px 5px #000,0 0 0 2px #000}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{color:#85817b;cursor:default}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#face{min-height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(10px,2vh,20px);padding:clamp(12px,2.2vh,24px) clamp(14px,2.4vw,34px);background:linear-gradient(100deg,rgba(255,255,255,.05),transparent 30% 65%,rgba(255,255,255,.035)),#151517}
+#top{display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(18px,2.3vw,27px);line-height:1.15;white-space:pre-wrap}
+#lamp{display:flex;align-items:center;gap:11px;font-weight:600;font-size:clamp(17px,2vw,23px)}
+#lamp i,#songs i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b2a22,#2c0906 70%);box-shadow:0 0 0 2px #000,0 0 0 3px #3b3b40}
+.on #lamp i{background:radial-gradient(circle at 40% 35%,#d8ffc9,#3fe03a 55%,#1d8a1c);box-shadow:0 0 0 2px #000,0 0 0 3px #3b3b40,0 0 14px 2px rgba(63,224,58,.6)}
+.cut #lamp i,#songs [aria-pressed=true] i{background:radial-gradient(circle at 40% 35%,#ffd9a0,#ff5a14 55%,#b32200);box-shadow:0 0 0 2px #000,0 0 0 3px #3b3b40,0 0 14px 2px rgba(255,80,20,.6)}
+.win{background:#050304;border-radius:6px;padding:clamp(6px,1.1vw,14px);box-shadow:inset 0 3px 10px #000,0 0 0 2px #000,0 1px 0 3px #3d3d42}
+canvas{display:block;width:100%;height:auto}#big{aspect-ratio:3368/560}
+.cut #big{opacity:.34}
+</style>
+<main id="face">
+<div id="top"><h1 id="nm"></h1><div id="lamp"><i></i><span id="st" role="status"></span><button id="ed">곡 편집</button></div></div>
+<div class="win"><canvas id="big" width="3368" height="560" aria-hidden="true"></canvas><span id="tc" class="vh"></span></div>
+<style>
+#sub{display:grid;grid-template-columns:clamp(120px,17vw,205px) minmax(0,1fr) clamp(120px,17vw,205px);gap:clamp(12px,2.4vw,30px);align-items:end}
+#sub label{display:block;margin-bottom:7px;color:var(--dim);font-size:15px}#sub .win{padding:6px}#v1,#v2{aspect-ratio:1656/560}
+#bar{position:relative;height:clamp(24px,4.4vh,38px)}
+#bar i{position:absolute;inset:7px;background:repeating-linear-gradient(90deg,#3c0808 0 7px,#050304 7px 10px)}
+#bar #fill{background:repeating-linear-gradient(90deg,#ff7a1a 0 7px,transparent 7px 10px);filter:none}
+#songs{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:12px}
+#songs button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 11px;align-items:center;text-align:left;padding:12px}
+#songs small{grid-column:2;font-weight:400;font-size:14px;color:var(--dim);line-height:1.3;word-break:keep-all}
+#songs button:disabled small{color:#85817b}
+</style>
+<div id="sub"><div><label id="l1"></label><div class="win"><canvas id="v1" width="1656" height="560"></canvas></div></div>
+<div><label>곡 진행</label><div class="win" id="bar"><i></i><i id="fill"></i></div></div>
+<div><label>곡 끝까지</label><div class="win"><canvas id="v2" width="1656" height="560"></canvas></div></div></div>
+<nav id="songs" aria-label="곡 선택"></nav>
+<style>
+#ctl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,2.5fr);gap:12px}
+#go{min-height:clamp(60px,10vh,84px);font-size:26px;color:#fff;background:linear-gradient(#f0501a,#b92a06);box-shadow:inset 0 1px 0 #ffa27c,inset 0 -3px 0 #7c1a02,0 0 0 2px #000,0 3px 5px #000}
+#go:disabled{background:linear-gradient(#4a2a20,#33190f);box-shadow:0 0 0 2px #000;color:#c9b3aa}
+#go.on{background:linear-gradient(#3a3a3f,#26262a);box-shadow:inset 0 1px 0 #5d5d64,inset 0 -2px 0 #161618,0 0 0 2px #000,0 3px 5px #000}
+#go.ask{background:linear-gradient(#fff,#d9d5cf);color:#8c1700}
+#cut{font-size:20px}#cut[aria-pressed=true]{color:#fff;background:linear-gradient(#f0501a,#b92a06)}
+#mv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#mv button{padding:6px 2px;font-size:17px}
+#msg{grid-column:1/-1;align-self:center;margin:0;font-size:14px;color:var(--dim)}#msg.warn{color:#ffb394;font-size:17px;font-weight:600}
+@media(max-width:640px){#songs{grid-template-columns:minmax(0,1fr)}#songs button{grid-template-columns:auto minmax(0,1fr) auto;padding:8px 12px}#songs small{grid-column:auto}#songs small:nth-of-type(1){grid-column:2;grid-row:2}#songs small:nth-of-type(2){grid-column:3;grid-row:1}#songs i{grid-row:1/3}
+#sub{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#sub>div:nth-child(2){grid-column:1/-1;grid-row:2}
+#ctl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#mv,#msg{grid-column:1/-1}}
+</style>
+<section id="ctl" aria-label="조작">
+<button id="go"></button><button id="cut" aria-pressed="false" disabled></button>
+<div id="mv"><button id="m0">처음</button><button id="m1">−1분</button><button id="m2">−10초</button><button id="m3">+10초</button><button id="m4">+1분</button></div>
+<p id="msg" role="alert"></p>
+</section>
+</main>
+<style>
+#ed{font-size:16px;min-height:44px;margin-left:8px}
+dialog{width:min(760px,94vw);border:0;border-radius:10px;padding:22px;background:#1d1d20;color:var(--ink);box-shadow:0 0 0 2px #000,0 0 0 3px #4a4a50,0 20px 60px #000}dialog::backdrop{background:rgba(0,0,0,.72)}
+dialog h2{margin:0 0 6px;font-size:22px}dialog p{margin:0 0 12px;color:var(--dim);font-size:15px}
+#tx{width:100%;height:34vh;min-height:150px;resize:vertical;font:16px/1.6 ui-monospace,Menlo,"IBM Plex Sans KR",monospace;color:var(--ink);background:#09090a;border:2px solid #3d3d42;border-radius:6px;padding:10px 12px;-webkit-user-select:text;user-select:text;white-space:pre;overflow:auto}
+#tx:focus{outline:2px solid var(--hot)}#er{color:#ffb394;white-space:pre-line;margin:8px 0 0;min-height:0}
+.end{display:flex;justify-content:flex-end;gap:12px;margin-top:14px}#ok{background:linear-gradient(#f0501a,#b92a06);color:#fff}
+</style>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">곡 편집</h2><p>한 줄에 한 곡씩 적습니다. 이름 | 설명 | 시작 시간 | 길이. 이 기기에만 저장됩니다.</p>
+<textarea id="tx" aria-label="곡 목록" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p id="er" role="alert"></p>
+<div class="end"><button id="no">취소</button><button id="ok">저장</button></div></dialog>
+<script>
+// frame number -> LTC audio, one channel, starts and ends every frame at the same polarity
+function ltc(first,count,sr){
+  const n=sr/30,out=new Float32Array(n*count),sync='0011111111111101';
+  for(let f=0;f<count;f++){
+    let x=((first+f)%2592000+2592000)%2592000;const fr=x%30;x=(x-fr)/30;
+    const s=x%60,m=(x-s)/60%60,h=Math.floor(x/3600),b=new Uint8Array(80);
+    const put=(o,v,k)=>{for(let i=0;i<k;i++)b[o+i]=v>>i&1};
+    put(0,fr%10,4);put(8,fr/10|0,2);put(16,s%10,4);put(24,s/10|0,3);put(32,m%10,4);put(40,m/10|0,3);put(48,h%10,4);put(56,h/10|0,2);
+    for(let i=0;i<16;i++)b[64+i]=+sync[i];
+    if(b.reduce((a,v)=>a+(v?0:1),0)%2)b[27]=1;
+    let lev=1;
+    for(let i=0;i<160;i++){
+      if(i%2===0||b[i>>1])lev=-lev;
+      out.fill(lev,f*n+Math.round(i*n/160),f*n+Math.round((i+1)*n/160));
+    }
+  }
+  return out;
+}
+if(typeof document!=='undefined'){
+const PRE=10,POST=5,AMP=.7;
+let S=[['TEST','곡 편집에서 목록을 넣으세요',3600,300]];
+// seven-segment display: digits are drawn once per size, then copied each frame
+const CW=400,CH=560,GAP=56,SK=Math.tan(9*Math.PI/180),DG=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'];
+const X=70,Y=52,W=232,H=452,K=54,HM=H/2;
+function path(c,g){
+  const q=(x,y)=>[X+x+(H-y)*SK,Y+y],P=l=>{c.beginPath();l.forEach((v,i)=>c[i?'lineTo':'moveTo'](...q(...v)));c.closePath()};
+  const v=(m,n)=>{ // upper vertical, mirrored for the other three
+    const x=u=>m?W-u:u,y=u=>n?H-u:u,k=20;c.beginPath();c.moveTo(...q(x(0),y(k)));c.quadraticCurveTo(...q(x(0),y(0)),...q(x(k),y(0)));
+    c.lineTo(...q(x(K-2),y(0)));c.lineTo(...q(x(K-2),y(HM-34)));c.lineTo(...q(x(16),y(HM-5)));c.lineTo(...q(x(0),y(HM-5)));c.closePath()};
+  if(g==='f')v(0,0);if(g==='b')v(1,0);if(g==='e')v(0,1);if(g==='c')v(1,1);
+  if(g==='a')P([[K+5,0],[W-K-5,0],[W-K-5,K-2],[K+5,K-2]]);
+  if(g==='d')P([[K+5,H-K+2],[W-K-5,H-K+2],[W-K-5,H],[K+5,H]]);
+  if(g==='g')P([[26,HM],[K+2,HM-26],[W-K-2,HM-26],[W-26,HM],[W-K-2,HM+26],[K+2,HM+26]]);
+  if(g==='p'){c.beginPath();c.arc(X+W+52,Y+H-26,29,0,7)}
+}
+const cache={};
+function sprite(ch,z){
+  const id=ch+'@'+z;if(cache[id])return cache[id];
+  const cv=document.createElement('canvas');cv.width=Math.ceil(CW*z);cv.height=Math.ceil(CH*z);const c=cv.getContext('2d');c.scale(z,z);
+  let g=c.createRadialGradient(CW/2,CH/2,40,CW/2,CH/2,420);g.addColorStop(0,'#480709');g.addColorStop(1,'#290204');
+  if(ch==='p'){}else{c.fillStyle=g;c.fillRect(0,0,CW,CH);
+    g=c.createLinearGradient(0,0,0,70);g.addColorStop(0,'rgba(255,90,60,.20)');g.addColorStop(.22,'rgba(255,60,40,.05)');g.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=g;c.fillRect(0,0,CW,70);
+    c.fillStyle='rgba(0,0,0,.5)';c.fillRect(CW-3,0,3,CH);
+    for(const s of 'abcdefgp'){path(c,s);c.fillStyle='rgba(110,16,14,.34)';c.fill()}}
+  const on=ch==='p'?'p':DG[ch];
+  const far=5000,blur=(s,col,r,pass)=>{c.save();c.shadowColor=col;c.shadowBlur=r*z;c.shadowOffsetX=far*z;c.translate(-far,0);path(c,s);c.fillStyle='#000';for(let i=0;i<pass;i++)c.fill();c.restore()};
+  for(const s of on)blur(s,'rgba(255,30,0,.55)',60,1);
+  for(const s of on)blur(s,'rgba(255,40,0,.9)',18,1);
+  for(const s of on){path(c,s);c.fillStyle='#ff4207';c.fill();c.save();path(c,s);c.clip();
+    c.shadowColor='#ffa51f';c.shadowBlur=20*z;c.shadowOffsetX=far*z;c.translate(-far,0);path(c,s);c.lineWidth=0;c.fillStyle='#000';
+    c.save();c.clip();c.restore();
+    // hot core: the shape shrunk towards its own middle, softly blurred
+    const m={a:[W/2,K/2],d:[W/2,H-K/2],g:[W/2,HM],f:[K/2,HM/2],b:[W-K/2,HM/2],e:[K/2,H-HM/2],c:[W-K/2,H-HM/2]}[s],cx=s==='p'?X+W+52:X+m[0]+(H-m[1])*SK,cy=s==='p'?Y+H-26:Y+m[1],wide='adg'.includes(s);
+    c.translate(cx,cy);c.scale(s==='p'?.62:wide?.84:.5,s==='p'?.62:wide?.5:.84);c.translate(-cx,-cy);path(c,s);c.fill();c.fill();c.restore()}
+  return cache[id]=cv;
+}
+const last=new WeakMap();
+function led(cv,pairs,all){
+  const w=cv.clientWidth,dpr=Math.min(2,window.devicePixelRatio||1),n=pairs.length,tw=n*2*CW+(n-1)*GAP,z=Math.max(.02,Math.round(w*dpr/tw*200)/200),key=pairs.join()+z;
+  if(!w||last.get(cv)===key)return;last.set(cv,key);
+  const pw=Math.round(tw*z),ph=Math.round(CH*z);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+  const c=cv.getContext('2d');c.fillStyle='#050304';c.fillRect(0,0,pw,ph);
+  pairs.forEach((q,i)=>{const x=i*(2*CW+GAP)*z;c.drawImage(sprite(q[0],z),Math.round(x),0);const x2=Math.round(x+CW*z);c.drawImage(sprite(q[1],z),x2,0);if(all||i<n-1)c.drawImage(sprite('p',z),x2,0)});
+}
+const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
+const ms=s=>Math.floor(s/60)+':'+p2(s%60);
+let mode=1,url='',ready=false,pct=0,job=0,err='';const au=document.createElement('audio');au.preload='auto';
+let cur=0,tc=0,run=false,cut=false,ask=0,ctx,gain,t0=0,base=0,next=0,nodes=[],lock=null;
+// songs live in this browser only: name | note | start | length
+const hms=v=>[v/3600,v/60%60,v%60].map(x=>p2(Math.floor(x))).join(':');
+const toText=l=>l.map(s=>[s[0],s[1],hms(s[2]),ms(s[3])].join(' | ')).join('\n');
+function parse(text){
+  const out=[],bad=[];
+  text.split(/\r?\n/).forEach((line,i)=>{
+    if(!line.trim())return;
+    const c=line.split('|').map(x=>x.trim()),sec=(t,n)=>{const m=(t||'').split(':');return m.length<=3&&m.length>=n&&m.every((x,j)=>/^\d{1,3}$/.test(x)&&(j===0||+x<60))?m.reduce((a,x)=>a*60+ +x,0):-1};
+    const at=sec(c[2],3),len=sec(c[3],2),no=(i+1)+'번째 줄: ';
+    if(c.length!==4||!c[0])bad.push(no+'이름 | 설명 | 시작 시간 | 길이 순서로 적어 주세요.');
+    else if(at<PRE||at>86399)bad.push(no+'시작 시간은 01:00:00처럼 적어 주세요. 00:00:10부터 됩니다.');
+    else if(len<1||len>5400||at+len+POST>86400)bad.push(no+'길이는 39:38처럼, 90분 이내로 적어 주세요.');
+    else out.push([c[0].slice(0,24),c[1].slice(0,40),at,len]);
+  });
+  if(!out.length&&!bad.length)bad.push('곡을 한 줄 이상 적어 주세요.');
+  if(out.length>15)bad.push('15곡까지 넣을 수 있습니다.');
+  return{out,bad};
+}
+try{const t=localStorage.getItem('ltc-songs');if(t){const q=parse(t);if(!q.bad.length)S=q.out}}catch{}
+try{const k=+localStorage.getItem('ltc-song');if(S[k])cur=k;if(localStorage.getItem('ltc-mode')==='2')mode=2}catch{}
+const begin=()=>S[cur][2]-PRE,end=()=>S[cur][2]+S[cur][3]+POST;
+// mode 1: one 8-bit stereo WAV per song, right channel inverted, played by an <audio> element
+async function prep(){
+  const id=++job,sr=24000,total=Math.round(end()-begin()),parts=[];ready=false;pct=0;err='';
+  au.pause();au.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=''}
+  if(mode!==1){ready=true;return}
+  const h=new DataView(new ArrayBuffer(44)),w=(o,t)=>{for(let i=0;i<t.length;i++)h.setUint8(o+i,t.charCodeAt(i))},len=total*sr*2;
+  w(0,'RIFF');h.setUint32(4,36+len,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,sr,true);h.setUint32(28,sr*2,true);h.setUint16(32,2,true);h.setUint16(34,8,true);w(36,'data');h.setUint32(40,len,true);parts.push(h.buffer);
+  for(let t=0;t<total;t+=20){
+    const n=Math.min(20,total-t),d=ltc((begin()+t)*30,n*30,sr),o=new Uint8Array(d.length*2);
+    for(let i=0;i<d.length;i++){const v=d[i]>0?90:-90;o[2*i]=128+v;o[2*i+1]=128-v}
+    parts.push(new Blob([o]));pct=Math.round((t+n)/total*100);
+    await new Promise(q=>setTimeout(q));if(id!==job)return;
+  }
+  url=URL.createObjectURL(new Blob(parts,{type:'audio/wav'}));au.src=url;au.load();ready=true;
+}
+const now=()=>{if(!run)return tc;if(mode===1)return begin()+au.currentTime;const lag=ctx.outputLatency||0;return Math.max(base,base+ctx.currentTime-t0-lag)};
+function feed(){
+  while(run&&next<ctx.currentTime-t0+4){
+    if(base+next>=end())break;
+    const d=ltc(Math.round((base+next)*30),30,ctx.sampleRate),b=ctx.createBuffer(2,d.length,ctx.sampleRate);
+    b.getChannelData(0).set(d);b.getChannelData(1).set(d.map(v=>-v));
+    const s=ctx.createBufferSource();s.buffer=b;s.connect(gain);s.start(t0+next);s.onended=()=>{nodes=nodes.filter(q=>q!==s)};nodes.push(s);next++;
+  }
+}
+function halt(){for(const s of nodes){s.onended=null;try{s.stop()}catch{}}nodes=[]}
+function launch(from){base=Math.round(from*30)/30;t0=Math.ceil((ctx.currentTime+.15)*ctx.sampleRate)/ctx.sampleRate;next=0;feed()}
+async function start(){
+  err='';
+  if(tc>=end())tc=begin();
+  if(mode===1){cut=false;au.muted=false;au.currentTime=Math.max(0,tc-begin());await au.play();run=true;try{lock=await navigator.wakeLock.request('screen')}catch{}return}
+  if(!ctx){
+    try{navigator.audioSession.type='playback'}catch{}
+    try{ctx=new AudioContext({sampleRate:48000,latencyHint:'playback'})}catch{ctx=new AudioContext()}
+    gain=ctx.createGain();gain.connect(ctx.destination);
+  }
+  await Promise.race([ctx.resume(),new Promise((_,n)=>setTimeout(()=>n(Error('시간 초과')),2000))]);
+  cut=false;gain.gain.value=AMP;run=true;launch(tc);
+  try{lock=await navigator.wakeLock.request('screen')}catch{}
+}
+function stop(){tc=Math.min(Math.floor(now()*30)/30,end());run=false;cut=false;if(mode===1)au.pause();else halt();try{lock?.release()}catch{}lock=null}
+function move(d){const v=d===null?begin():Math.min(end()-1,Math.max(begin(),now()+d));if(run){if(mode===1)au.currentTime=v-begin();else{halt();launch(v)}}else tc=Math.round(v*30)/30;draw()}
+function draw(){
+  const t=now();
+  if(run&&t>=end()){stop();tc=end()}
+  const f=Math.floor(Math.min(t,end())*30+1e-6),s=Math.floor(f/30),m0=S[cur][2],pos=s-m0;
+  const T=[s/3600,s/60%60,s%60].map(x=>p2(Math.floor(x))).concat(p2(f%30));
+  led($('big'),T,true);if($('tc').textContent!==T.join(':'))$('tc').textContent=T.join(':');
+  $('nm').textContent=S[cur][0]+'  '+S[cur][1];
+  const sus=run&&(mode===1?au.paused&&!au.ended:ctx.state!=='running');
+  if(run&&mode===1&&au.ended){stop();tc=end()}
+  $('st').textContent=sus?'소리 멈춤':run?(cut?'신호 끊김':'송출 중'):s>=end()?'끝':'정지';
+  const dark=run&&(cut||sus);$('face').className=dark?'cut':run?'on':'';
+  const M=q=>[p2(Math.floor(q/60)),p2(Math.floor(q%60))];
+  $('l1').textContent=pos<0?'음악 시작까지':'음악 재생 위치';
+  led($('v1'),M(pos<0?-pos:Math.min(pos,S[cur][3])),false);led($('v2'),M(Math.max(0,S[cur][3]-Math.max(0,pos))),false);
+  $('fill').style.clipPath='inset(0 '+(100-Math.max(0,Math.min(100,(t-m0)/S[cur][3]*100)))+'% 0 0)';
+  if(ask&&Date.now()>ask)ask=0;
+  $('go').className=run?(ask?'ask':'on'):'';$('go').textContent=run?(ask?'한 번 더 누르면 정지':'정지'):ready?'송출':'준비 중 '+pct+'%';$('go').disabled=!run&&!ready;
+  $('ed').disabled=run;$('cut').disabled=!run;$('cut').setAttribute('aria-pressed',cut);$('cut').textContent=cut?'신호 다시 보내기':'신호 끊기';
+  document.querySelectorAll('#songs button').forEach((b,i)=>{b.disabled=run&&i!==cur;b.setAttribute('aria-pressed',i===cur)});
+  const w=err||(sus?'소리가 멈췄습니다. 화면을 한 번 누르세요.':'');
+  const m=w||(cut?'시간은 계속 갑니다. 재생기를 대기시킨 뒤 신호를 다시 보내세요.':'30fps 논드롭. 오디오 인터페이스를 연결한 뒤 송출하세요. 기기 스피커로 나가면 거슬리는 소리가 납니다.');
+  if($('msg').textContent!==m){$('msg').textContent=m;$('msg').className=w?'warn':''}
+}
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function list(){
+  $('songs').innerHTML=S.map((s,i)=>`<button id="s${i}"><i></i><span>${esc(s[0])}</span><small>${esc(s[1])}</small><small>${ms(s[3])}</small></button>`).join('');
+  $('songs').style.setProperty('--n',Math.min(5,Math.max(3,S.length)));
+  S.forEach((s,i)=>$('s'+i).onclick=()=>{if(run)return;cur=i;tc=begin();try{localStorage.setItem('ltc-song',i)}catch{}prep();draw()});
+}
+list();
+$('ed').onclick=()=>{if(run)return;$('tx').value=toText(S);$('er').textContent='';$('dlg').showModal()};
+$('no').onclick=()=>$('dlg').close();
+$('ok').onclick=()=>{
+  const q=parse($('tx').value);if(q.bad.length){$('er').textContent=q.bad.join('\n');return}
+  S=q.out;cur=0;let kept=true;try{localStorage.setItem('ltc-songs',toText(S));localStorage.setItem('ltc-song',0);kept=localStorage.getItem('ltc-songs')===toText(S)}catch{kept=false}
+  tc=begin();list();prep();draw();$('dlg').close();if(!kept)err='이 화면에서는 저장이 안 됩니다. 닫으면 곡 목록이 사라집니다.';
+};
+$('go').onclick=async()=>{if(!run){try{await start()}catch(e){run=false;mode=3-mode;try{localStorage.setItem('ltc-mode',mode)}catch{}await prep();err='재생이 막혀 다른 방식으로 바꿨습니다. 송출을 다시 누르세요. ('+(e.name||'')+')'}}else if(!ask){ask=Date.now()+3000}else{ask=0;stop()}draw()};
+$('cut').onclick=()=>{cut=!cut;if(mode===1){au.muted=cut;draw();return}gain.gain.cancelScheduledValues(0);gain.gain.value=cut?0:AMP;draw()};
+[['m0',null],['m1',-60],['m2',-10],['m3',10],['m4',60]].forEach(([i,d])=>$(i).onclick=()=>move(d));
+document.addEventListener('pointerdown',()=>{if(!run)return;if(mode===1){if(au.paused&&!au.ended)au.play().catch(()=>{})}else if(ctx.state!=='running')ctx.resume()});
+document.addEventListener('visibilitychange',async()=>{if(run&&!document.hidden){if(mode===2)ctx.resume();try{lock=await navigator.wakeLock.request('screen')}catch{}}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+tc=begin();prep();setInterval(()=>{if(run&&mode===2)feed()},500);
+(function loop(){draw();requestAnimationFrame(loop)})();
+}
+</script></body></html>
