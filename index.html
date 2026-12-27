@@ -74,6 +74,7 @@ html.fit,html.fit body{overflow:hidden;overscroll-behavior:none;touch-action:non
 #seg{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;border-radius:9px;background:#0a0a0c;box-shadow:inset 0 2px 5px #000,0 0 0 2px #000,0 1px 0 3px #3d3d42}
 #seg i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/4);border-radius:7px;background:linear-gradient(#4a4a50,#333338);box-shadow:inset 0 1px 0 #6d6d75,0 1px 4px #000;transform:translateX(calc(var(--u,1)*100%));transition:transform .42s var(--sp)}
 #mv #seg button{position:relative;min-height:42px;padding:2px;font-size:16px;font-weight:400;background:none;box-shadow:none;color:var(--dim);transition:color .25s ease,transform .38s var(--sp)}#mv #seg button[aria-checked=true]{color:#fff;font-weight:600}#mv #seg button:disabled{color:#85817b}
+#go{position:relative;overflow:hidden}#go.ask::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:#d8380a;transform-origin:0 50%;animation:left3 3s linear forwards}@keyframes left3{to{transform:scaleX(0)}}#un.rj{color:#fff!important;background:linear-gradient(#f0501a,#b92a06)}#un.rj #ul{font-size:min(17px,3.9vw);white-space:nowrap}
 *{touch-action:manipulation}button{-webkit-touch-callout:none}html{-webkit-text-size-adjust:100%}#bar,#bar *{touch-action:none}
 #songs{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:12px}
 #songs button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 11px;align-items:center;text-align:left;padding:12px}
@@ -99,7 +100,7 @@ html.fit,html.fit body{overflow:hidden;overscroll-behavior:none;touch-action:non
 </style>
 <section id="ctl" aria-label="조작">
 <button id="go"></button><button id="cut" aria-pressed="false" disabled></button>
-<div id="mv"><div id="seg" role="radiogroup"><i></i><button id="u0" role="radio" data-t="u0"></button><button id="u1" role="radio" data-t="u1"></button><button id="u2" role="radio" data-t="u2"></button><button id="u3" role="radio" data-t="u3"></button></div><button id="m0" data-t="top"></button><button id="dn"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="up"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="un" data-l="undo" disabled><span data-t="cancel"></span><small id="ut"></small></button><button id="ap" data-t="go" disabled></button></div>
+<div id="mv"><div id="seg" role="radiogroup"><i></i><button id="u0" role="radio" data-t="u0"></button><button id="u1" role="radio" data-t="u1"></button><button id="u2" role="radio" data-t="u2"></button><button id="u3" role="radio" data-t="u3"></button></div><button id="m0" data-t="top"></button><button id="dn"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="up"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="un" disabled><span id="ul"></span><small id="ut"></small></button><button id="ap" data-t="go" disabled></button></div>
 <p id="msg" role="alert"></p>
 </section>
 </main>
@@ -194,11 +195,11 @@ function led(cv,pairs,all){
 }
 const DEV='player',IFC='audio interface';
 const WORDS={
-ko:{hide:'시 숨김',show:'시 표시',list:'큐 리스트',stopped:'정지',running:'출력 중',muted:'출력 차단',cutoff:'중단됨',done:'종료',pre:'프리롤',ela:'경과 시간',rem:'남은 시간',pos:'재생 위치',lock:'재생 위치 · 잠김',start:'시작',stop:'정지',again:'한 번 더 눌러 정지',load:'준비 중 ',mute:'LTC 차단',unmute:'LTC 재개',top:'맨 앞',
+ko:{hide:'시 숨김',show:'시 표시',list:'큐 리스트',stopped:'정지',running:'출력 중',muted:'출력 차단',cutoff:'중단됨',done:'종료',pre:'프리롤',ela:'경과 시간',rem:'남은 시간',pos:'재생 위치',lock:'재생 위치 · 잠김',start:'시작',stop:'정지',rj:'이어가기',rjm:'잘못 정지했다면 이어가기를 누르세요. 멈춘 동안 흐른 시간까지 더한 위치에서 바로 다시 나갑니다.',again:'한 번 더 눌러 정지',load:'준비 중 ',mute:'LTC 차단',unmute:'LTC 재개',top:'맨 앞',
  idle:'30 fps NDF · 타임코드를 터치하면 시간 직접 입력 · 시작 전에 오디오 인터페이스 연결 확인',busy:'LTC 출력 중. 시간 이동은 차단 또는 정지 상태에서 할 수 있습니다.',held:'LTC 출력만 차단됐고 타임코드는 계속 진행됩니다. 재생기 대기 후 재개.',sus:'오디오가 중단됐습니다. 화면을 터치하면 다시 이어집니다.',sw:'오디오 출력 방식을 전환했습니다. 시작을 다시 누르세요.',
  u0:'1분',u1:'10초',u2:'1초',u3:'1프레임',unit:'이동 단위',back:'뒤로',fwd:'앞으로',undo:'시간 이동 취소',to:'이동할 위치',edm:'초록 줄은 이동할 위치, 아래는 현재 타임코드. 이동이나 재개를 누르면 초록 위치로 갑니다.',goto:'시간 이동',gohelp:'칸을 누르고 숫자 입력. 음악 시작 기준.',fm:'분',fs:'초',ff:'프레임',frm:'프레임은 29까지입니다.',clear:'지움',go:'이동',cancel:'취소',save:'저장',sec:'초는 59까지입니다.',len:'이 곡의 길이: ',lhelp:'한 줄에 한 곡: 이름 | 설명 | 시작 시간 | 길이. 이 기기에만 저장됩니다.',nosave:'이 브라우저에는 저장할 수 없습니다. 닫으면 큐 리스트가 초기화됩니다.',
  line:'번째 줄: ',e1:'이름 | 설명 | 시작 시간 | 길이 순서로 적어 주세요.',e2:'시작 시간은 01:00:00 형식, 00:00:10 이후여야 합니다.',e3:'길이는 39:38 형식, 90분 이내여야 합니다.',e4:'곡을 한 줄 이상 적어 주세요.',e5:'15곡까지 넣을 수 있습니다.'},
-en:{hide:'Hide hours',show:'Show hours',list:'Cue list',stopped:'Stopped',running:'Running',muted:'Muted',cutoff:'Interrupted',done:'End',pre:'Pre-roll',ela:'Elapsed',rem:'Remaining',pos:'Position',lock:'Position (locked)',start:'Start',stop:'Stop',again:'Tap again to stop',load:'Loading ',mute:'Mute LTC',unmute:'Unmute LTC',top:'Top',
+en:{hide:'Hide hours',show:'Show hours',list:'Cue list',stopped:'Stopped',running:'Running',muted:'Muted',cutoff:'Interrupted',done:'End',pre:'Pre-roll',ela:'Elapsed',rem:'Remaining',pos:'Position',lock:'Position (locked)',start:'Start',stop:'Stop',rj:'Rejoin',rjm:'Stopped by mistake? Rejoin starts again where the show would be now.',again:'Tap again to stop',load:'Loading ',mute:'Mute LTC',unmute:'Unmute LTC',top:'Top',
  idle:'30 fps NDF · Tap the timecode to enter a time · Check the '+IFC+' before you start',busy:'LTC is running. Mute or stop it to change the time.',held:'LTC output is muted, timecode keeps running. Arm the '+DEV+', then unmute.',sus:'Audio was interrupted. Tap the screen to resume.',sw:'Switched audio output mode. Press Start again.',
  u0:'1 min',u1:'10 sec',u2:'1 sec',u3:'1 frame',unit:'Step size',back:'Back',fwd:'Forward',undo:'Cancel time move',to:'Move to',edm:'Green: where to go. Below: current timecode. Go or Unmute moves to the green position.',goto:'Go to time',gohelp:'Tap a field, then type. Counted from the start of the music.',fm:'Min',fs:'Sec',ff:'Frame',frm:'Frames go up to 29.',clear:'Clear',go:'Go',cancel:'Cancel',save:'Save',sec:'Seconds go up to 59.',len:'Cue length: ',lhelp:'One cue per line: name | note | start time | length. Saved on this device only.',nosave:'This browser cannot save. The cue list resets when you close it.',
  line:': ',e1:'use name | note | start time | length.',e2:'start time must look like 01:00:00, from 00:00:10.',e3:'length must look like 39:38, up to 90 minutes.',e4:'Enter at least one cue.',e5:'Up to 15 cues.'}};
@@ -207,7 +208,7 @@ const say=k=>WORDS[lang][k];
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
 const ms=s=>Math.floor(s/60)+':'+p2(s%60);
 let mode=1,url='',pcm=null,ready=false,pct=0,job=0,err='';const au=document.createElement('audio');au.preload='auto';
-let cur=0,tc=0,run=false,cut=false,ask=0,ctx,gain,t0=0,base=0,next=0,nodes=[],lock=null;
+let cur=0,tc=0,run=false,cut=false,ask=0,starting=false,abort=false,goAt=-1e9,rejoin=null,ctx,gain,t0=0,base=0,next=0,nodes=[],lock=null;
 // songs live in this browser only: name | note | start | length
 const hms=v=>[v/3600,v/60%60,v%60].map(x=>p2(Math.floor(x))).join(':');
 const toText=l=>l.map(s=>[s[0],s[1],hms(s[2]),ms(s[3])].join(' | ')).join('\n');
@@ -231,7 +232,7 @@ try{const k=+localStorage.getItem('ltc-song');if(S[k])cur=k;if(localStorage.getI
 const begin=()=>S[cur][2]-PRE,end=()=>S[cur][2]+S[cur][3]+POST;
 // mode 1: one 8-bit stereo WAV per song, right channel inverted, played by an <audio> element
 async function prep(){
-  past=[];edt=null;
+  past=[];edt=null;rejoin=null;
   const id=++job,sr=24000,total=Math.round(end()-begin()),parts=[];ready=false;pct=0;err='';
   au.pause();au.removeAttribute('src');if(url){URL.revokeObjectURL(url);url=''}pcm=null;
   if(mode!==1){ready=true;return}
@@ -276,7 +277,7 @@ async function start(){
   try{lock=await navigator.wakeLock.request('screen')}catch{}
 }
 function stop(){past=[];edt=null;tc=Math.min(Math.floor(now()*30)/30,end());run=false;cut=false;if(mode===1)au.pause();else halt();try{lock?.release()}catch{}lock=null}
-const locked=()=>run&&!cut;
+const locked=()=>starting||run&&!cut;
 let past=[]; // where the time was before each move; keeps ticking if the timecode is running
 const was=q=>q.t+(run?(performance.now()-q.at)/1000:0);
 let glide=null;const calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -331,19 +332,19 @@ function draw(){
   $('track').style.setProperty('--p',$('knob').style.left);$('knob').style.opacity=Math.min(1,parseFloat($('knob').style.left)/1.5);
   $('fill').style.clipPath='inset(0 '+(100-pp)+'% 0 0)';
   if(ask&&Date.now()>ask)ask=0;
-  $('go').className=run?(ask?'ask':'on'):'';$('go').textContent=run?say(ask?'again':'stop'):ready?say('start')+(edt!==null?' '+spot(edt):''):say('load')+pct+'%';$('go').disabled=!run&&!ready;
-  $('ed').disabled=run;document.querySelectorAll('#mv button').forEach(q=>q.disabled=locked());$('bar').setAttribute('aria-disabled',locked());$('disp').setAttribute('aria-disabled',locked());$('bl').textContent=say('pos')+(locked()?say('lock').slice(say('pos').length):'');{const q=past[past.length-1],E=edt!==null,x=!E&&q?spot(run?Math.floor(was(q)):was(q)):'';$('un').disabled=!E&&!q||locked();$('ap').disabled=!E;if($('ut').textContent!==x)$('ut').textContent=x;
+  const act=run||starting;$('go').className=act?(ask?'ask':'on'):'';$('go').textContent=act?say(ask?'again':'stop'):ready?say('start')+(edt!==null?' '+spot(edt):''):say('load')+pct+'%';$('go').disabled=!act&&!ready;
+  $('ed').disabled=act;document.querySelectorAll('#mv button').forEach(q=>q.disabled=locked());$('bar').setAttribute('aria-disabled',locked());$('disp').setAttribute('aria-disabled',locked());$('bl').textContent=say('pos')+(locked()?say('lock').slice(say('pos').length):'');{const q=past[past.length-1],E=edt!==null,L=E?null:live(),x=E?'':L!==null?spot(Math.floor(L)):q?spot(run?Math.floor(was(q)):was(q)):'';$('un').disabled=starting||L===null&&(!E&&!q||locked());$('un').classList.toggle('rj',L!==null);{const z=say(L!==null?'rj':'cancel');if($('ul').textContent!==z)$('ul').textContent=z}$('ap').disabled=!E;if($('ut').textContent!==x)$('ut').textContent=x;
   $('track').classList.toggle('two',E);$('et').classList.toggle('in',E);const y=E?say('to')+' '+spot(edt):$('et').textContent;if($('et').textContent!==y)$('et').textContent=y;if(E)$('edit').style.setProperty('--e',Math.max(0,Math.min(100,(edt-m0)/S[cur][3]*100))+'%')}if(locked()&&$('pd').open)$('pd').close();$('cut').disabled=!run;$('cut').setAttribute('aria-pressed',cut);$('cut').textContent=say(cut?'unmute':'mute')+(cut&&edt!==null?' '+spot(edt):'');
-  document.querySelectorAll('#songs button').forEach((b,i)=>{b.disabled=run&&i!==cur;b.setAttribute('aria-pressed',i===cur)});
+  document.querySelectorAll('#songs button').forEach((b,i)=>{b.disabled=act&&i!==cur;b.setAttribute('aria-pressed',i===cur)});
   const w=err||(sus?say('sus'):'');
-  const m=w||(edt!==null?say('edm'):run&&!cut?say('busy'):cut?say('held'):say('idle'));
+  const m=w||(live()!==null?say('rjm'):edt!==null?say('edm'):run&&!cut?say('busy'):cut?say('held'):say('idle'));
   if($('msg').textContent!==m){$('msg').textContent=m;$('msg').className=w?'warn':''}
 }
 const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function list(){
   $('songs').innerHTML=S.map((s,i)=>`<button id="s${i}"><i></i><span>${esc(s[0])}</span><small>${esc(s[1])}</small><small>${ms(s[3])}</small></button>`).join('');
   $('songs').style.setProperty('--n',Math.min(5,Math.max(3,S.length)));
-  S.forEach((s,i)=>$('s'+i).onclick=()=>{if(run)return;cur=i;tc=begin();try{localStorage.setItem('ltc-song',i)}catch{}prep();draw()});
+  S.forEach((s,i)=>$('s'+i).onclick=()=>{if(run||starting)return;cur=i;tc=begin();try{localStorage.setItem('ltc-song',i)}catch{}prep();draw()});
 }
 list();
 $('hh').onclick=()=>{hh=!hh;try{localStorage.setItem('ltc-hh',hh?'1':'0')}catch{}draw()};
@@ -382,16 +383,35 @@ $('ok').onclick=()=>{
   tc=begin();list();prep();draw();$('dlg').close();if(!kept)err=say('nosave');
 };
 {let last=0;const opt={passive:false},stopIt=e=>{if(e.cancelable)e.preventDefault()};
+let own=-1e9,ownB=null;
 document.addEventListener('touchend',e=>{
-  const t=e.timeStamp,quick=t-last<400;last=t;if(!quick||!e.cancelable||e.touches.length||e.target.closest('textarea,#bar'))return;
-  const q=e.changedTouches[0],r=document.elementFromPoint(q.clientX,q.clientY);e.preventDefault(); // stops the zoom, and the click with it
-  if(r&&(r===e.target||r.closest('button')===e.target.closest('button')))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:q.clientX,clientY:q.clientY}));
+  const t=e.timeStamp,quick=t-last<400;last=t;if(!e.cancelable||e.touches.length||!e.target.closest||e.target.closest('textarea,#bar'))return;
+  const b=e.target.closest('button,#disp');if(!b){if(quick)e.preventDefault();return}
+  const q=e.changedTouches[0],r=document.elementFromPoint(q.clientX,q.clientY);e.preventDefault();
+  if(b.disabled||!r||r.closest('button,#disp')!==b)return;
+  own=performance.now();ownB=b;b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:q.clientX,clientY:q.clientY}));
 },opt);
+// should the browser still send its own click for a tap already handled above, drop it
+document.addEventListener('click',e=>{if(e.isTrusted&&e.detail&&performance.now()-own<500&&e.target.closest&&e.target.closest('button,#disp')===ownB){e.stopPropagation();e.preventDefault()}},true);
 for(const k of ['gesturestart','gesturechange','dblclick'])document.addEventListener(k,stopIt,opt);
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)stopIt(e)},opt);}
-let starting=false;
-$('go').onclick=async()=>{if(starting)return;if(!run){starting=true;try{await start()}catch(e){run=false;mode=3-mode;try{localStorage.setItem('ltc-mode',mode)}catch{}await prep();err=say('sw')+' ('+(e.name||'')+')'}finally{starting=false}}else if(!ask){ask=Date.now()+3000}else{ask=0;stop()}draw()};
-$('un').onclick=undo;
+const begun=async()=>{
+  starting=true;abort=false;ask=0;rejoin=null;goAt=performance.now();draw();
+  try{await start()}
+  catch(e){run=false;if(!abort){mode=3-mode;try{localStorage.setItem('ltc-mode',mode)}catch{}await prep();err=say('sw')+' ('+(e.name||'')+')'}}
+  finally{starting=false;if(abort){if(run)stop();else if(mode===1)au.pause();abort=false}}
+  draw();
+};
+$('go').onclick=()=>{
+  if(!run&&!starting){if(ready)begun();return}
+  if(performance.now()-goAt<300)return; // bounce of the start tap
+  if(!ask)ask=Date.now()+3000;
+  else{ask=0;if(starting){abort=true;if(mode===1)au.pause()}else{const q={t:now(),at:performance.now()};stop();rejoin=q}}
+  draw();
+};
+// where the show would be now if it had not been stopped; null when there is nothing to rejoin
+const live=()=>{if(!rejoin||run||starting||past.length)return null;const t=rejoin.t+(performance.now()-rejoin.at)/1000;return t<end()-1&&performance.now()-rejoin.at<6e5?t:null};
+$('un').onclick=()=>{const t=live();if(t===null){undo();return}if(ready){tc=Math.round(t*30)/30;begun()}};
 $('ap').onclick=apply;
 $('cut').onclick=()=>{if(cut)apply();cut=!cut;past=[];edt=null;if(mode===1){au.muted=cut;draw();return}gain.gain.cancelScheduledValues(0);gain.gain.value=cut?0:AMP;draw()};
 $('m0').onclick=()=>move(null);
